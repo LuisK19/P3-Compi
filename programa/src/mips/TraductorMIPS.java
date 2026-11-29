@@ -57,6 +57,11 @@ public class TraductorMIPS {
     private static final String REGISTRO_FLOTANTE_SEGUNDO = "$f1";
     private static final String ETIQUETA_COMPARACION_FLOTANTE = "float.true.";
 
+    private static final int LLAMADA_ESCRIBIR_FLOTANTE = 2;
+    private static final int LLAMADA_LEER_FLOTANTE = 6;
+    private static final int LLAMADA_LEER_CARACTER = 12;
+    private static final String REGISTRO_ARGUMENTO_FLOTANTE = "$f12";
+
     private static final String OPERADOR_Y = "\u03bb";
     private static final String OPERADOR_O = "\u03b8";
     private static final String OPERADOR_NO = "\u03a3";
@@ -431,7 +436,7 @@ public class TraductorMIPS {
      * temporal float y el operador es aritmético.
      *
      * @param nombreDestino nombre que recibe el resultado
-     * @param operador operador de la expresión
+     * @param operador      operador de la expresión
      * @return {@code true} si se traduce con instrucciones float
      */
     private boolean esOperacionFlotante(String nombreDestino, String operador) {
@@ -446,7 +451,7 @@ public class TraductorMIPS {
      * Traduce una operación float: carga los operandos en $f0 y $f1, opera y
      * guarda el resultado de $f0.
      *
-     * @param nombreDestino temporal float que recibe el resultado
+     * @param nombreDestino   temporal float que recibe el resultado
      * @param partesOperacion operando izquierdo, operador y operando derecho
      */
     private void traducirOperacionFlotante(String nombreDestino, String[] partesOperacion) {
@@ -484,8 +489,8 @@ public class TraductorMIPS {
      * Indica si una asignación compara dos float: el destino es un temporal
      * bool, el operador es relacional y los operandos son float.
      *
-     * @param nombreDestino nombre que recibe el resultado
-     * @param operador operador de la expresión
+     * @param nombreDestino     nombre que recibe el resultado
+     * @param operador          operador de la expresión
      * @param operandoIzquierdo operando izquierdo
      * @return {@code true} si se traduce con instrucciones float
      */
@@ -500,7 +505,7 @@ public class TraductorMIPS {
      * Traduce la comparación de dos float. El resultado es 1 si la
      * comparación se cumple y 0 si no.
      *
-     * @param nombreDestino temporal bool que recibe el resultado
+     * @param nombreDestino   temporal bool que recibe el resultado
      * @param partesOperacion operando izquierdo, operador y operando derecho
      */
     private void traducirComparacionFlotante(String nombreDestino, String[] partesOperacion) {
@@ -820,6 +825,10 @@ public class TraductorMIPS {
             escribirValor(nombreValor, LLAMADA_ESCRIBIR_TEXTO);
         } else if (tipoValor.equals("bool")) {
             escribirBool(nombreValor);
+        } else if (tipoValor.equals("float")) {
+            escribirFlotante(nombreValor);
+        } else if (tipoValor.equals("char")) {
+            escribirValor(nombreValor, LLAMADA_ESCRIBIR_CARACTER);
         } else {
             marcarPendiente(linea);
         }
@@ -835,6 +844,17 @@ public class TraductorMIPS {
     private void escribirValor(String nombreValor, int codigoLlamada) {
         cargar(nombreValor, "$a0");
         llamarAlSistema(codigoLlamada);
+        escribirSaltoDeLinea();
+    }
+
+    /**
+     * Escribe en la consola el valor de un float y después un salto de línea.
+     *
+     * @param nombreValor variable o temporal float del código intermedio
+     */
+    private void escribirFlotante(String nombreValor) {
+        cargarFlotante(nombreValor, REGISTRO_ARGUMENTO_FLOTANTE);
+        llamarAlSistema(LLAMADA_ESCRIBIR_FLOTANTE);
         escribirSaltoDeLinea();
     }
 
@@ -881,8 +901,8 @@ public class TraductorMIPS {
     }
 
     /**
-     * Traduce un read de int: lee el número con una llamada al sistema y lo
-     * guarda en la variable.
+     * Traduce un read de int,float,char: lee el valor con una llamada al sistema y
+     * lo guarda en la variable.
      *
      * @param linea read del código intermedio
      */
@@ -892,6 +912,12 @@ public class TraductorMIPS {
         String nombreVariable = partesRead[1];
         if (tipoVariable.equals("int")) {
             llamarAlSistema(LLAMADA_LEER_ENTERO);
+            guardar("$v0", nombreVariable);
+        } else if (tipoVariable.equals("float")) {
+            llamarAlSistema(LLAMADA_LEER_FLOTANTE);
+            guardarFlotante(REGISTRO_FLOTANTE_TRABAJO, nombreVariable);
+        } else if (tipoVariable.equals("char")) {
+            llamarAlSistema(LLAMADA_LEER_CARACTER);
             guardar("$v0", nombreVariable);
         } else {
             marcarPendiente(linea);
