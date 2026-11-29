@@ -6,7 +6,8 @@ import java.util.HashMap;
  * Traduce el código intermedio de tres direcciones a código MIPS que se puede
  * correr en QtSpim.
  *
- * <p>Cada línea del código intermedio se traduce por separado. Lo que va en la
+ * <p>
+ * Cada línea del código intermedio se traduce por separado. Lo que va en la
  * sección de datos (globales y textos) se junta aparte de las instrucciones y
  * al final se arma el programa completo.
  */
@@ -50,6 +51,8 @@ public class TraductorMIPS {
     private static final String ETIQUETA_BOOL_FALSO = "bool.false";
     private static final String TEXTO_VERDADERO = "\"true\"";
     private static final String TEXTO_FALSO = "\"false\"";
+
+    private static final String REGISTRO_FLOTANTE_TRABAJO = "$f0";
 
     private static final String OPERADOR_Y = "\u03bb";
     private static final String OPERADOR_O = "\u03b8";
@@ -131,8 +134,8 @@ public class TraductorMIPS {
      * espacio en la pila. Una función además guarda $ra y el $fp de quien la
      * llamó.
      *
-     * @param nombreSeccion nombre de la sección en MIPS
-     * @param lineas todas las líneas del código intermedio
+     * @param nombreSeccion  nombre de la sección en MIPS
+     * @param lineas         todas las líneas del código intermedio
      * @param posicionInicio posición de la primera línea de la sección
      */
     private void iniciarSeccion(String nombreSeccion, String[] lineas, int posicionInicio) {
@@ -164,7 +167,7 @@ public class TraductorMIPS {
      * Arma el marco de una sección recorriendo sus líneas hasta la siguiente
      * función o el final del código.
      *
-     * @param lineas todas las líneas del código intermedio
+     * @param lineas         todas las líneas del código intermedio
      * @param posicionInicio posición de la primera línea de la sección
      * @return marco con las locales y los temporales de la sección
      */
@@ -359,6 +362,9 @@ public class TraductorMIPS {
         } else if (valorAsignado.startsWith("\"")) {
             cargarTexto(valorAsignado, nombreDestino, "$t0");
             guardar("$t0", nombreDestino);
+        } else if (nombreDestino.startsWith(PREFIJO_FLOTANTE)
+                && esLiteralFlotante(valorAsignado)) {
+            traducirLiteralFlotante(nombreDestino, valorAsignado);
         } else if (esLiteralCaracter(valorAsignado)
                 || (partesValor.length == PARTES_DE_UNA_COPIA && sePuedeCargar(valorAsignado))) {
             cargar(valorAsignado, "$t0");
@@ -377,8 +383,8 @@ public class TraductorMIPS {
      * Traduce una operación de la forma "izquierdo operador derecho" si es
      * entera o booleana; si no, la deja pendiente.
      *
-     * @param linea asignación completa del código intermedio
-     * @param nombreDestino nombre que recibe el resultado
+     * @param linea           asignación completa del código intermedio
+     * @param nombreDestino   nombre que recibe el resultado
      * @param partesOperacion operando izquierdo, operador y operando derecho
      */
     private void traducirOperacion(String linea, String nombreDestino, String[] partesOperacion) {
@@ -401,7 +407,7 @@ public class TraductorMIPS {
      * temporal int y el operador es aritmético.
      *
      * @param nombreDestino nombre que recibe el resultado
-     * @param operador operador de la expresión
+     * @param operador      operador de la expresión
      * @return {@code true} si se traduce con instrucciones enteras
      */
     private boolean esOperacionEntera(String nombreDestino, String operador) {
@@ -416,8 +422,8 @@ public class TraductorMIPS {
      * Indica si una asignación es una operación que da un bool con
      * operandos que no son float. Los float se traducen en otra rama.
      *
-     * @param nombreDestino nombre que recibe el resultado
-     * @param operador operador de la expresión
+     * @param nombreDestino     nombre que recibe el resultado
+     * @param operador          operador de la expresión
      * @param operandoIzquierdo operando izquierdo
      * @return {@code true} si se traduce con instrucciones enteras
      */
@@ -518,7 +524,7 @@ public class TraductorMIPS {
     /**
      * Traduce la negación lógica: invierte el bit del bool.
      *
-     * @param nombreDestino temporal bool que recibe el resultado
+     * @param nombreDestino  temporal bool que recibe el resultado
      * @param operandoNegado temporal bool negado
      */
     private void traducirNegacion(String nombreDestino, String operandoNegado) {
@@ -575,6 +581,54 @@ public class TraductorMIPS {
     }
 
     /**
+     * Indica si un operando es un literal float, positivo o negativo.
+     *
+     * @param operando operando del código intermedio
+     * @return {@code true} si es un literal float
+     */
+    private boolean esLiteralFlotante(String operando) {
+        return operando.matches("-?[0-9]+\\.[0-9]+");
+    }
+
+    /**
+     * Carga un operando float en un registro del coprocesador: un literal con
+     * li.s y una variable o un temporal con l.s.
+     *
+     * @param operando                literal, variable o temporal float del código
+     *                                intermedio
+     * @param registroFlotanteDestino registro $f que recibe el valor
+     */
+    private void cargarFlotante(String operando, String registroFlotanteDestino) {
+        if (esLiteralFlotante(operando)) {
+            texto.append(instruccion("li.s " + registroFlotanteDestino + ", " + operando));
+        } else {
+            texto.append(instruccion("l.s " + registroFlotanteDestino + ", " + ubicacion(operando)));
+        }
+    }
+
+    /**
+     * Guarda el valor de un registro del coprocesador en una variable o un
+     * temporal.
+     *
+     * @param registroFlotanteOrigen registro $f con el valor
+     * @param nombreDestino          variable o temporal del código intermedio
+     */
+    private void guardarFlotante(String registroFlotanteOrigen, String nombreDestino) {
+        texto.append(instruccion("s.s " + registroFlotanteOrigen + ", " + ubicacion(nombreDestino)));
+    }
+
+    /**
+     * Traduce la asignación de un literal float a un temporal float.
+     *
+     * @param nombreDestino   temporal float que recibe el literal
+     * @param literalFlotante literal del código intermedio
+     */
+    private void traducirLiteralFlotante(String nombreDestino, String literalFlotante) {
+        cargarFlotante(literalFlotante, REGISTRO_FLOTANTE_TRABAJO);
+        guardarFlotante(REGISTRO_FLOTANTE_TRABAJO, nombreDestino);
+    }
+
+    /**
      * Devuelve el valor numérico de un literal bool.
      *
      * @param literalBool true o false del código intermedio
@@ -592,7 +646,7 @@ public class TraductorMIPS {
      * temporal con lw. Un bool se carga como 0 o 1 y un char como su código
      * ASCII.
      *
-     * @param operando literal, variable o temporal del código intermedio
+     * @param operando        literal, variable o temporal del código intermedio
      * @param registroDestino registro que recibe el valor
      */
     private void cargar(String operando, String registroDestino) {
@@ -613,7 +667,7 @@ public class TraductorMIPS {
      * un registro. La etiqueta del texto lleva el número del temporal que lo
      * recibe en el código intermedio.
      *
-     * @param textoLiteral texto del código intermedio, con sus comillas
+     * @param textoLiteral    texto del código intermedio, con sus comillas
      * @param temporalDestino temporal string que recibe el texto
      * @param registroDestino registro que recibe la dirección
      */
@@ -650,7 +704,7 @@ public class TraductorMIPS {
      * Escribe en la consola el valor de una variable o un temporal y después
      * un salto de línea.
      *
-     * @param nombreValor variable o temporal del código intermedio
+     * @param nombreValor   variable o temporal del código intermedio
      * @param codigoLlamada código de la llamada al sistema que escribe el valor
      */
     private void escribirValor(String nombreValor, int codigoLlamada) {
@@ -733,7 +787,7 @@ public class TraductorMIPS {
      * Guarda el valor de un registro en una variable o un temporal.
      *
      * @param registroOrigen registro con el valor
-     * @param nombreDestino variable o temporal del código intermedio
+     * @param nombreDestino  variable o temporal del código intermedio
      */
     private void guardar(String registroOrigen, String nombreDestino) {
         texto.append(instruccion("sw " + registroOrigen + ", " + ubicacion(nombreDestino)));
