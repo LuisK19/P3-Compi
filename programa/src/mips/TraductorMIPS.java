@@ -54,6 +54,9 @@ public class TraductorMIPS {
 
     private static final String REGISTRO_FLOTANTE_TRABAJO = "$f0";
 
+    private static final String REGISTRO_FLOTANTE_SEGUNDO = "$f1";
+    private static final String ETIQUETA_COMPARACION_FLOTANTE = "float.true.";
+
     private static final String OPERADOR_Y = "\u03bb";
     private static final String OPERADOR_O = "\u03b8";
     private static final String OPERADOR_NO = "\u03a3";
@@ -68,6 +71,7 @@ public class TraductorMIPS {
     private int parametrosCopiados = 0;
     private int contadorPotencias = 0;
     private int contadorEscriturasBool = 0;
+    private int contadorComparacionesFlotantes = 0;
     private boolean textosBoolGuardados = false;
 
     /**
@@ -397,6 +401,10 @@ public class TraductorMIPS {
             cargar(operandoDerecho, "$t1");
             operar(operador);
             guardar("$t0", nombreDestino);
+        } else if (esOperacionFlotante(nombreDestino, operador)) {
+            traducirOperacionFlotante(nombreDestino, partesOperacion);
+        } else if (esComparacionFlotante(nombreDestino, operador, operandoIzquierdo)) {
+            traducirComparacionFlotante(nombreDestino, partesOperacion);
         } else {
             marcarPendiente(linea);
         }
@@ -416,6 +424,123 @@ public class TraductorMIPS {
         }
         return operador.equals("+") || operador.equals("-") || operador.equals("*")
                 || operador.equals("//") || operador.equals("mod") || operador.equals("pot");
+    }
+
+    /**
+     * Indica si una asignación es una operación float: el destino es un
+     * temporal float y el operador es aritmético.
+     *
+     * @param nombreDestino nombre que recibe el resultado
+     * @param operador operador de la expresión
+     * @return {@code true} si se traduce con instrucciones float
+     */
+    private boolean esOperacionFlotante(String nombreDestino, String operador) {
+        if (!nombreDestino.startsWith(PREFIJO_FLOTANTE)) {
+            return false;
+        }
+        return operador.equals("+") || operador.equals("-") || operador.equals("*")
+                || operador.equals("/");
+    }
+
+    /**
+     * Traduce una operación float: carga los operandos en $f0 y $f1, opera y
+     * guarda el resultado de $f0.
+     *
+     * @param nombreDestino temporal float que recibe el resultado
+     * @param partesOperacion operando izquierdo, operador y operando derecho
+     */
+    private void traducirOperacionFlotante(String nombreDestino, String[] partesOperacion) {
+        cargarFlotante(partesOperacion[0], REGISTRO_FLOTANTE_TRABAJO);
+        cargarFlotante(partesOperacion[2], REGISTRO_FLOTANTE_SEGUNDO);
+        operarFlotante(partesOperacion[1]);
+        guardarFlotante(REGISTRO_FLOTANTE_TRABAJO, nombreDestino);
+    }
+
+    /**
+     * Escribe la operación float entre $f0 y $f1, con el resultado en $f0.
+     *
+     * @param operador operador aritmético del código intermedio
+     */
+    private void operarFlotante(String operador) {
+        switch (operador) {
+            case "+":
+                texto.append(instruccion("add.s $f0, $f0, $f1"));
+                break;
+            case "-":
+                texto.append(instruccion("sub.s $f0, $f0, $f1"));
+                break;
+            case "*":
+                texto.append(instruccion("mul.s $f0, $f0, $f1"));
+                break;
+            case "/":
+                texto.append(instruccion("div.s $f0, $f0, $f1"));
+                break;
+            default:
+                break;
+        }
+    }
+
+    /**
+     * Indica si una asignación compara dos float: el destino es un temporal
+     * bool, el operador es relacional y los operandos son float.
+     *
+     * @param nombreDestino nombre que recibe el resultado
+     * @param operador operador de la expresión
+     * @param operandoIzquierdo operando izquierdo
+     * @return {@code true} si se traduce con instrucciones float
+     */
+    private boolean esComparacionFlotante(String nombreDestino, String operador,
+            String operandoIzquierdo) {
+        return nombreDestino.startsWith(PREFIJO_BOOL)
+                && operandoIzquierdo.startsWith(PREFIJO_FLOTANTE)
+                && esRelacional(operador);
+    }
+
+    /**
+     * Traduce la comparación de dos float. El resultado es 1 si la
+     * comparación se cumple y 0 si no.
+     *
+     * @param nombreDestino temporal bool que recibe el resultado
+     * @param partesOperacion operando izquierdo, operador y operando derecho
+     */
+    private void traducirComparacionFlotante(String nombreDestino, String[] partesOperacion) {
+        String operador = partesOperacion[1];
+        contadorComparacionesFlotantes++;
+        String etiquetaCumple = ETIQUETA_COMPARACION_FLOTANTE + contadorComparacionesFlotantes;
+        cargarFlotante(partesOperacion[0], REGISTRO_FLOTANTE_TRABAJO);
+        cargarFlotante(partesOperacion[2], REGISTRO_FLOTANTE_SEGUNDO);
+        texto.append(instruccion("li $t0, " + VALOR_VERDADERO));
+        texto.append(instruccion(instruccionComparar(operador)));
+        if (operador.equals("!=")) {
+            texto.append(instruccion("bc1f " + etiquetaCumple));
+        } else {
+            texto.append(instruccion("bc1t " + etiquetaCumple));
+        }
+        texto.append(instruccion("li $t0, " + VALOR_FALSO));
+        texto.append(etiqueta(etiquetaCumple));
+        guardar("$t0", nombreDestino);
+    }
+
+    /**
+     * Devuelve la instrucción que compara $f0 con $f1 y enciende la bandera
+     * del coprocesador. Para > y >= se invierten los operandos.
+     *
+     * @param operador operador relacional
+     * @return instrucción de comparación
+     */
+    private String instruccionComparar(String operador) {
+        switch (operador) {
+            case "<":
+                return "c.lt.s $f0, $f1";
+            case "<=":
+                return "c.le.s $f0, $f1";
+            case ">":
+                return "c.lt.s $f1, $f0";
+            case ">=":
+                return "c.le.s $f1, $f0";
+            default:
+                return "c.eq.s $f0, $f1";
+        }
     }
 
     /**
