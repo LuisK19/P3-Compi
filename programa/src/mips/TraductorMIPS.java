@@ -372,8 +372,8 @@ public class TraductorMIPS {
     }
 
     /**
-     * Traduce una asignación: la escritura de un elemento de un arreglo, la
-     * copia de un valor, un texto literal, un literal float, el resultado de
+     * Traduce una asignación: la escritura o lectura de un elemento de un
+     * arreglo, la copia de un valor, un texto literal, un literal float, el resultado de
      * una llamada o el de una operación.
      *
      * @param linea asignación del código intermedio
@@ -385,6 +385,8 @@ public class TraductorMIPS {
         String[] partesValor = valorAsignado.split(" ");
         if (nombreDestino.contains("[")) {
             traducirEscrituraArreglo(nombreDestino, valorAsignado);
+        } else if (valorAsignado.contains("[")) {
+            traducirLecturaArreglo(nombreDestino, valorAsignado);
         } else if (valorAsignado.startsWith("call ")) {
             traducirLlamada(valorAsignado);
             guardar("$v0", nombreDestino);
@@ -419,6 +421,19 @@ public class TraductorMIPS {
         cargar(valorAsignado, "$t0");
         calcularDireccionElemento(accesoArreglo);
         texto.append(instruccion("sw $t0, 0($t1)"));
+    }
+
+    /**
+     * Traduce "t = a[i]": carga el valor que está en la dirección del elemento
+     * y lo guarda en t. Un float se copia igual que un int, como una palabra.
+     *
+     * @param nombreDestino temporal que recibe el valor
+     * @param accesoArreglo elemento que se lee, como a#global[temp#int#3]
+     */
+    private void traducirLecturaArreglo(String nombreDestino, String accesoArreglo) {
+        calcularDireccionElemento(accesoArreglo);
+        texto.append(instruccion("lw $t0, 0($t1)"));
+        guardar("$t0", nombreDestino);
     }
 
     /**
