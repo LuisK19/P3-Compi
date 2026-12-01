@@ -372,8 +372,9 @@ public class TraductorMIPS {
     }
 
     /**
-     * Traduce una asignación: la copia de un valor, un texto literal, un
-     * literal float, el resultado de una llamada o el de una operación.
+     * Traduce una asignación: la escritura de un elemento de un arreglo, la
+     * copia de un valor, un texto literal, un literal float, el resultado de
+     * una llamada o el de una operación.
      *
      * @param linea asignación del código intermedio
      */
@@ -383,7 +384,7 @@ public class TraductorMIPS {
         String valorAsignado = linea.substring(posicionIgual + " = ".length());
         String[] partesValor = valorAsignado.split(" ");
         if (nombreDestino.contains("[")) {
-            marcarPendiente(linea);
+            traducirEscrituraArreglo(nombreDestino, valorAsignado);
         } else if (valorAsignado.startsWith("call ")) {
             traducirLlamada(valorAsignado);
             guardar("$v0", nombreDestino);
@@ -405,6 +406,37 @@ public class TraductorMIPS {
         } else {
             marcarPendiente(linea);
         }
+    }
+
+    /**
+     * Traduce "a[i] = t": guarda el valor de t en la dirección del elemento.
+     * Un float se copia igual que un int, como una palabra.
+     *
+     * @param accesoArreglo elemento que recibe el valor, como a#global[temp#int#3]
+     * @param valorAsignado temporal con el valor que se guarda
+     */
+    private void traducirEscrituraArreglo(String accesoArreglo, String valorAsignado) {
+        cargar(valorAsignado, "$t0");
+        calcularDireccionElemento(accesoArreglo);
+        texto.append(instruccion("sw $t0, 0($t1)"));
+    }
+
+    /**
+     * Deja en $t1 la dirección de un elemento de un arreglo: la dirección del
+     * arreglo más el índice por el tamaño de una palabra. Usa $t2 para el
+     * índice.
+     *
+     * @param accesoArreglo acceso del código intermedio, como a#global[temp#int#3]
+     */
+    private void calcularDireccionElemento(String accesoArreglo) {
+        int posicionCorchete = accesoArreglo.indexOf('[');
+        String nombreArreglo = accesoArreglo.substring(0, posicionCorchete);
+        String indiceElemento = accesoArreglo.substring(posicionCorchete + 1,
+                accesoArreglo.length() - 1);
+        texto.append(instruccion("la $t1, " + ubicacion(nombreArreglo)));
+        cargar(indiceElemento, "$t2");
+        texto.append(instruccion("mul $t2, $t2, " + TAMANO_PALABRA));
+        texto.append(instruccion("add $t1, $t1, $t2"));
     }
 
     /**
