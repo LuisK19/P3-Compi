@@ -221,18 +221,7 @@ public class TraductorMIPS {
             traducirRetorno(linea);
         } else if (linea.contains(" = ")) {
             traducirAsignacion(linea);
-        } else {
-            marcarPendiente(linea);
         }
-    }
-
-    /**
-     * Deja como comentario una línea que todavía no se traduce.
-     *
-     * @param linea línea del código intermedio
-     */
-    private void marcarPendiente(String linea) {
-        texto.append(instruccion("# pendiente: " + linea));
     }
 
     /**
@@ -404,9 +393,7 @@ public class TraductorMIPS {
                 && partesValor[0].equals(OPERADOR_NO)) {
             traducirNegacion(nombreDestino, partesValor[1]);
         } else if (partesValor.length == PARTES_DE_UNA_OPERACION) {
-            traducirOperacion(linea, nombreDestino, partesValor);
-        } else {
-            marcarPendiente(linea);
+            traducirOperacion(nombreDestino, partesValor);
         }
     }
 
@@ -458,11 +445,10 @@ public class TraductorMIPS {
      * Traduce una operación de la forma "izquierdo operador derecho". Las
      * enteras y booleanas usan $t0 y $t1; las float, $f0 y $f1.
      *
-     * @param linea asignación completa del código intermedio
      * @param nombreDestino nombre que recibe el resultado
      * @param partesOperacion operando izquierdo, operador y operando derecho
      */
-    private void traducirOperacion(String linea, String nombreDestino, String[] partesOperacion) {
+    private void traducirOperacion(String nombreDestino, String[] partesOperacion) {
         String operandoIzquierdo = partesOperacion[0];
         String operador = partesOperacion[1];
         String operandoDerecho = partesOperacion[2];
@@ -476,8 +462,6 @@ public class TraductorMIPS {
             traducirOperacionFlotante(nombreDestino, partesOperacion);
         } else if (esComparacionFlotante(nombreDestino, operador, operandoIzquierdo)) {
             traducirComparacionFlotante(nombreDestino, partesOperacion);
-        } else {
-            marcarPendiente(linea);
         }
     }
 
@@ -892,8 +876,6 @@ public class TraductorMIPS {
             escribirBool(nombreValor);
         } else if (tipoValor.equals("float")) {
             escribirFlotante(nombreValor);
-        } else {
-            marcarPendiente(linea);
         }
     }
 
@@ -983,8 +965,6 @@ public class TraductorMIPS {
         } else if (tipoVariable.equals("char")) {
             llamarAlSistema(LLAMADA_LEER_CARACTER);
             guardar("$v0", nombreVariable);
-        } else {
-            marcarPendiente(linea);
         }
     }
 
