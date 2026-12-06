@@ -1,0 +1,27 @@
+void principal є: :э ¿:
+    val int a Ͱ 3 »
+    val int b Ͱ 5 »
+    val bool p Ͱ true »
+    val bool q Ͱ false »
+    if є: ʃ: a :ʅ < ʃ: b :ʅ :э ¿:
+        write є: "a menor que b" :э »
+    :? else ¿:
+        write є: "a no es menor" :э »
+    :?
+    if є: ʃ: a :ʅ == ʃ: b :ʅ :э ¿:
+        write є: "iguales" :э »
+    :? elif є: ʃ: a :ʅ >= ʃ: b :ʅ :э ¿:
+        write є: "mayor o igual" :э »
+    :? else ¿:
+        write є: "elif y else" :э »
+    :?
+    if є: є: p :э λ є: Σ є: q :э :э :э ¿:
+        write є: "logicos bien" :э »
+    :?
+    for є: val int i Ͱ 0 » ʃ: i :ʅ < ʃ: 5 :ʅ » i++ :э ¿:
+        if є: ʃ: i :ʅ == ʃ: 3 :ʅ :э ¿:
+            break »
+        :?
+        write є: i :э »
+    :?
+:?
