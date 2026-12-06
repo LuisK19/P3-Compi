@@ -1,0 +1,46 @@
+void principal є: :э ¿:
+    val int i Ͱ 0 »
+    val int suma Ͱ 0 »
+    while є: ʃ: i :ʅ < ʃ: 5 :ʅ :э ¿:
+        suma Ͱ suma + i »
+        i Ͱ i + 1 »
+    :?
+    write є: suma :э »
+
+    for є: val int x Ͱ 1 » ʃ: x :ʅ <= ʃ: 2 :ʅ » x++ :э ¿:
+        for є: val int y Ͱ 1 » ʃ: y :ʅ <= ʃ: 2 :ʅ » y++ :э ¿:
+            val int r Ͱ x * y »
+            write є: r :э »
+        :?
+    :?
+
+    val char c Ͱ 'z' »
+    val bool d Ͱ ʃ: c :ʅ == ʃ: 'z' :ʅ »
+    val bool e Ͱ ʃ: c :ʅ != ʃ: 'z' :ʅ »
+    val bool f Ͱ ʃ: d :ʅ != ʃ: e :ʅ »
+    val bool o Ͱ є: e :э θ є: d :э »
+    write є: d :э »
+    write є: e :э »
+    write є: f :э »
+    write є: o :э »
+
+    val int k Ͱ 0 »
+    while є: ʃ: k :ʅ < ʃ: 100 :ʅ :э ¿:
+        if є: ʃ: k :ʅ == ʃ: 3 :ʅ :э ¿:
+            break »
+        :?
+        k Ͱ k + 1 »
+    :?
+    write є: k :э »
+
+    val int q Ͱ 7 // 2 »
+    val int m Ͱ 7 mod 3 »
+    val int p Ͱ 2 pot 5 »
+    write є: q :э »
+    write є: m :э »
+    write є: p :э »
+
+    val int n »
+    read є: n :э »
+    write є: n :э »
+:?
