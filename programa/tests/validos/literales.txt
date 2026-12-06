@@ -1,0 +1,7 @@
+void principal є: :э ¿:
+    val bool activo Ͱ true »
+    val bool apagado Ͱ false »
+    val char letra Ͱ 'a' »
+    val char espacio Ͱ ' ' »
+    val char vacio »
+:?
