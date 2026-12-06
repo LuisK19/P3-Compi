@@ -1,0 +1,56 @@
+val float g Ͱ 2.5 »
+
+float calcular є: float x, float y :э ¿:
+    return x * y + 0.5 »
+:?
+
+void principal є: :э ¿:
+    val float a Ͱ 1.5 »
+    val float b Ͱ 2.5 »
+    val float h Ͱ 0.5 »
+    val float n Ͱ -1.5 »
+    val float s Ͱ a + b »
+    val float d Ͱ a - b »
+    val float m Ͱ a * b »
+    val float q Ͱ b / h »
+    val float c Ͱ є: a + b :э * h »
+    write є: g :э »
+    write є: n :э »
+    write є: s :э »
+    write є: d :э »
+    write є: m :э »
+    write є: q :э »
+    write є: c :э »
+
+    val bool r1 Ͱ ʃ: a :ʅ < ʃ: b :ʅ »
+    val bool r2 Ͱ ʃ: a :ʅ <= ʃ: b :ʅ »
+    val bool r3 Ͱ ʃ: a :ʅ > ʃ: b :ʅ »
+    val bool r4 Ͱ ʃ: a :ʅ >= ʃ: b :ʅ »
+    val bool r5 Ͱ ʃ: a :ʅ == ʃ: b :ʅ »
+    val bool r6 Ͱ ʃ: a :ʅ != ʃ: b :ʅ »
+    val bool r7 Ͱ ʃ: a :ʅ == ʃ: a :ʅ »
+    write є: r1 :э »
+    write є: r2 :э »
+    write є: r3 :э »
+    write є: r4 :э »
+    write є: r5 :э »
+    write є: r6 :э »
+    write є: r7 :э »
+
+    val float t Ͱ 0.5 »
+    while є: ʃ: t :ʅ < ʃ: 2.5 :ʅ :э ¿:
+        write є: t :э »
+        t Ͱ t + 0.5 »
+    :?
+
+    val float f Ͱ calcular є: a, b :э »
+    write є: f :э »
+
+    val float lee »
+    read є: lee :э »
+    write є: lee :э »
+    val char ch »
+    read є: ch :э »
+    val bool esQ Ͱ ʃ: ch :ʅ == ʃ: 'q' :ʅ »
+    write є: esQ :э »
+:?
